@@ -2,54 +2,20 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "labels": ["dependencies"],
-  "customDatasources": {
-    "minecraft": {
-      "defaultRegistryUrlTemplate": "https://meta.fabricmc.net/v2/versions/game",
-      "format": "json",
-      "transformTemplates": ["{\"releases\": $map($[stable = true], function($v) { {\"version\": $v.version} })}"]
-    }
-  },
-  "customManagers": [
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/(^|/)gradle\\.properties$/"],
-      "matchStrings": ["minecraft_version=(?<currentValue>\\S+)"],
-      "depNameTemplate": "minecraft",
-      "datasourceTemplate": "custom.minecraft",
-      "versioningTemplate": "maven"
-    }
-  ],
   "packageRules": [
+    {
+      "description": "minecraft_version and fabric_version are owned by the Fabric updates workflow",
+      "matchPackageNames": [
+        "net.fabricmc.fabric-api:fabric-api"
+      ],
+      "enabled": false
+    },
     {
       "description": "Fabric artifacts live on maven.fabricmc.net",
       "matchPackageNames": [
-        "net.fabricmc.fabric-api:fabric-api",
         "net.fabricmc:fabric-loader"
       ],
       "registryUrls": ["https://maven.fabricmc.net/"]
-    },
-    {
-      "description": "Minecraft + Fabric routine refresh: same major line, suffix-aligned bumps",
-      "matchPackageNames": [
-        "minecraft",
-        "net.fabricmc.fabric-api:fabric-api",
-        "net.fabricmc:fabric-loader",
-        "net.fabricmc.fabric-loom"
-      ],
-      "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "minecraft + fabric refresh"
-    },
-    {
-      "description": "Minecraft major port: new version line, bigger API breakage",
-      "matchPackageNames": [
-        "minecraft",
-        "net.fabricmc.fabric-api:fabric-api",
-        "net.fabricmc:fabric-loader",
-        "net.fabricmc.fabric-loom"
-      ],
-      "matchUpdateTypes": ["major"],
-      "groupName": "minecraft + fabric port",
-      "labels": ["dependencies", "port"]
     },
     {
       "description": "Tooling refresh",
@@ -64,7 +30,7 @@
       "groupName": "build tooling major"
     },
     {
-      "description": "Phantom maven dep; the custom manager owns minecraft_version instead",
+      "description": "Phantom maven dep; loom resolves it from minecraft_version",
       "matchPackageNames": ["com.mojang:minecraft"],
       "enabled": false
     }
