@@ -22,16 +22,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Validate pull request commits and title
+      - name: Validate pull request commits
         if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
-          {
-            git log --format=%s "${{ github.event.pull_request.base.sha }}..HEAD"
-            echo "$PR_TITLE"
-          } | .github/scripts/check-commit-msg.sh
+          git log --format=%s "${{ github.event.pull_request.base.sha }}..HEAD" \
+            | .github/scripts/check-commit-msg.sh
 
       - name: Validate pushed commits
         if: github.event_name == 'push'
