@@ -2,6 +2,10 @@
 
 A simple original Skyblock mod for Minecraft (Fabric)
 
+Every generated chunk is wiped to air, and a small island is placed at
+spawn instead. You start on that island and expand from there. The world
+generation side of things is quiet, so the void stays the void.
+
 ## Using the mod
 
 Install [Fabric Loader](https://fabricmc.net/use/) plus
