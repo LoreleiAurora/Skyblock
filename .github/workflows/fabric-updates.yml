@@ -1,0 +1,45 @@
+name: Fabric updates
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: fabric-updates
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    name: Update minecraft and fabric
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 26
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare update
+        id: prepare
+        run: python3 .github/scripts/update-fabric.py prepare
+
+      - name: Smoke test
+        if: steps.prepare.outputs.updated == 'true'
+        run: python3 .github/scripts/update-fabric.py smoke
+
+      - name: Open pull request
+        if: steps.prepare.outputs.updated == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/update-fabric.py submit
