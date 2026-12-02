@@ -4,7 +4,7 @@
 # in .githooks and by the commits job in build.yml.
 
 types='feat|fix|chore|docs|refactor|test|style'
-scopes='island|screen|mixin|assets|gradle|ci|release'
+scopes='island|screen|mixin|assets|gradle|ci|release|deps'
 pattern="^($types)(\\(($scopes)\\))?!?: .+"
 
 status=0
@@ -24,7 +24,7 @@ if [ $status -ne 0 ]; then
     echo ""
     echo "Expected: <type>(<scope>)?: <subject>"
     echo "Types:    feat, fix, chore, docs, refactor, test, style"
-    echo "Scopes:   island, screen, mixin, assets, gradle, ci, release"
+    echo "Scopes:   island, screen, mixin, assets, gradle, ci, release, deps"
     echo 'Examples: feat(island): add nether island exit portal'
     echo '          fix(screen): clamp whitelist page size'
     echo '          chore: bump gradle wrapper'

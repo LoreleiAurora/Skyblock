@@ -80,8 +80,8 @@ FabricMC, and the CI enforces it, so a few house rules:
 
   Valid types are `feat`, `fix`, `chore`, `docs`, `refactor`, `test`,
   and `style`. Valid scopes mirror the project areas: `island`,
-  `screen`, `mixin`, `assets`, `gradle`, `ci`, and `release`, or you
-  can leave the scope off. Anything changeset or version-bump related
+  `screen`, `mixin`, `assets`, `gradle`, `ci`, `release`, and `deps`
+  (Renovate's dependency updates), or you can leave the scope off. Anything changeset or version-bump related
   uses the `release` scope, e.g.
   `chore(release): add island exit portal changeset`: the automated
   release PR lands as `chore(release): X.Y.Z`. The commit-msg hook
