@@ -3,6 +3,10 @@ name: Release
 on:
   push:
     branches: [ main ]
+  # Lets the publishing steps be rerun manually if the Modrinth
+  # upload fails after the GitHub Release already went out: the
+  # tag exists, so the automatic release detection would skip.
+  workflow_dispatch:
 
 concurrency:
   group: release
@@ -50,15 +54,20 @@ jobs:
           body: |
             Automated changesets release.
 
-            On merge this tags `v${{ steps.prepare.outputs.version }}`
-            and publishes a GitHub Release with jars.
+            On merge this tags `v${{ steps.prepare.outputs.version }}`,
+            publishes a GitHub Release with jars, and uploads them
+            to Modrinth.
 
-      # Publishing: tag + jars + notes, straight from main.
+      # Publishing: tag + jars + notes + Modrinth, straight from main.
       # Runs on every main push; early-exits unless this push
       # carries a version change (i.e. the release PR merged).
   publish:
     name: Publish
     runs-on: ubuntu-latest
+    # Scoped environment holding MODRINTH_TOKEN. Restrict its
+    # "Deployment branches and tags" policy to main in the repo's
+    # environment settings so other branches can't reach the token.
+    environment: release
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -71,6 +80,11 @@ jobs:
           set -euo pipefail
           version="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Kept in sync from gradle.properties so the published
+          # Modrinth version targets the same MC release the mod
+          # declares as a dependency.
+          game_version="$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)"
+          echo "game-version=$game_version" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-SNAPSHOT ]]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
           elif git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
@@ -117,3 +131,20 @@ jobs:
           body_path: notes.md
           files: release/*.jar
           fail_on_unmatched_files: true
+
+      - name: Publish Modrinth
+        if: steps.detect.outputs.release == 'true'
+        uses: Kira-NT/mc-publish@v3.3.0
+        with:
+          modrinth-id: skyblock-thatdumbkitty
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          files: release/*.jar
+          name: Skyblock ${{ steps.detect.outputs.version }}
+          version: ${{ steps.detect.outputs.version }}
+          version-type: release
+          # release-notes.py extracted only this version's
+          # CHANGELOG.md section into notes.md.
+          changelog-file: notes.md
+          loaders: fabric
+          game-versions: ${{ steps.detect.outputs.game-version }}
+          dependencies: fabric-api(required)
