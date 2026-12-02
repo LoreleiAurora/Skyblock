@@ -15,9 +15,9 @@
       "customType": "regex",
       "managerFilePatterns": ["/(^|/)gradle\\.properties$/"],
       "matchStrings": ["minecraft_version=(?<currentValue>\\S+)"],
-      "depName": "minecraft",
-      "datasource": "custom.minecraft",
-      "versioning": "maven"
+      "depNameTemplate": "minecraft",
+      "datasourceTemplate": "custom.minecraft",
+      "versioningTemplate": "maven"
     }
   ],
   "packageRules": [
