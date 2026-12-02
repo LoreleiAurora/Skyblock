@@ -64,6 +64,6 @@ public class Skyblock implements ModInitializer {
 						0.0f
 				)
 		);
-		IslandPlacement.placeAll(server);
+		IslandPlacement.placeAll(server, version);
 	}
 }

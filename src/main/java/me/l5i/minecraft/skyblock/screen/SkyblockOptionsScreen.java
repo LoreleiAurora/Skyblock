@@ -28,10 +28,11 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 
 /**
- * Skyblock world settings: the terrain generator. The
- * map version rule doubles as the skyblock-world
- * marker and is written as soon as the screen opens,
- * so leaving via Escape still marks the world.
+ * Skyblock world settings: map version and terrain
+ * generator. The map version rule doubles as the
+ * skyblock-world marker and is written as soon as the
+ * screen opens, so leaving via Escape still marks the
+ * world.
  */
 public final class SkyblockOptionsScreen extends Screen {
 	private enum Terrain {
@@ -54,6 +55,7 @@ public final class SkyblockOptionsScreen extends Screen {
 	private final CreateWorldScreen parent;
 	private final WorldCreationUiState uiState;
 
+	private SkyblockVersion version;
 	private Terrain terrain;
 
 	public SkyblockOptionsScreen(CreateWorldScreen parent) {
@@ -61,15 +63,22 @@ public final class SkyblockOptionsScreen extends Screen {
 		this.parent = parent;
 		this.uiState = parent.getUiState();
 
+		Integer value = this.uiState.getGameRules()
+				.get(SkyblockVersion.RULE);
+		SkyblockVersion selected = value == null
+				? null
+				: SkyblockVersion.fromRuleValue(value);
+		this.version = selected == null
+				? SkyblockVersion.V2_1
+				: selected;
 		this.terrain = currentTerrain(this.uiState.getSettings());
 
 		// Marker write: selecting the preset makes this a
 		// skyblock world even if the user leaves via
-		// Escape. The rule default 0 keeps vanilla worlds
-		// untouched.
+		// Escape. Done overwrites with the picked version.
 		this.uiState.getGameRules().set(
 				SkyblockVersion.RULE,
-				SkyblockVersion.V2_1.ruleValue,
+				this.version.ruleValue,
 				null
 		);
 	}
@@ -78,6 +87,29 @@ public final class SkyblockOptionsScreen extends Screen {
 	protected void init() {
 		int x = (this.width - BUTTON_WIDTH) / 2;
 		int y = 40;
+
+		this.addRenderableWidget(
+				CycleButton.builder(
+								v -> Component.literal(
+										"Version: Skyblock "
+												+ v.name()
+														.substring(1)
+														.replace('_', '.')),
+								this.version
+						)
+						.withValues(
+								SkyblockVersion.V1_0,
+								SkyblockVersion.V1_1,
+								SkyblockVersion.V2_0,
+								SkyblockVersion.V2_1
+						)
+						.create(
+								x, y, BUTTON_WIDTH, BUTTON_HEIGHT,
+								Component.literal("Version"),
+								(button, value) -> this.version = value
+						)
+		);
+		y += BUTTON_HEIGHT + SPACING;
 
 		this.addRenderableWidget(
 				CycleButton.builder(
@@ -108,7 +140,7 @@ public final class SkyblockOptionsScreen extends Screen {
 	private void applyAndClose() {
 		this.uiState.getGameRules().set(
 				SkyblockVersion.RULE,
-				SkyblockVersion.V2_1.ruleValue,
+				this.version.ruleValue,
 				null
 		);
 

@@ -22,13 +22,29 @@ import net.minecraft.world.level.gamerules.GameRuleType;
 import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
 
 /**
- * The Skyblock 2.1 map and the game rule that marks a
- * world as Skyblock. The rule's registry default is 0,
- * which no user-facing option writes and which means
- * the world was not created with the Skyblock preset.
- * The mixins and server setup no-op on 0.
+ * The map versions and the game rule that stores the
+ * choice. The rule also marks the world: the registry
+ * default is 0, which no user-facing option writes and
+ * which means the world was not created with the
+ * Skyblock preset. The preset screen always writes
+ * 1-4. The mixins and server setup no-op on 0.
  */
 public enum SkyblockVersion {
+	V1_0(1,
+			"main_1_0", new BlockPos(-1, 63, -1),
+			null, null,
+			null, null,
+			new BlockPos(0, 65, 0)),
+	V1_1(2,
+			"main_1_1", new BlockPos(-4, 63, -4),
+			null, null,
+			null, null,
+			new BlockPos(-3, 65, 0)),
+	V2_0(3,
+			"main_2_0", new BlockPos(-1, 64, -1),
+			"sand_2_0", new BlockPos(-68, 64, -1),
+			"nether_2_0", new BlockPos(-1, 63, -1),
+			new BlockPos(0, 66, 0)),
 	V2_1(4,
 			"main_2_1", new BlockPos(-3, 64, -4),
 			"sand_2_1", new BlockPos(-68, 64, -1),

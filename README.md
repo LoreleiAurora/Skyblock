@@ -11,8 +11,11 @@ generation side of things is quiet, so the void stays the void.
 - Void world generation, with an island placed at spawn at server start
 - Island structures paste with their bounding boxes intact,
   untouched by the chunk wipe
-- An options screen for world creation settings, opened by the
-  Skyblock world preset
+- An options screen listing the available versions
+- Four map versions to choose from (1.0, 1.1, 2.0, 2.1), stored as a
+  game rule, with their own main, nether, and end islands
+- Structure templates bundled in the mod, pasted with vanilla's worldgen
+  placement so nothing triggers side effects before you touch it
 - Works on the client and on dedicated servers
 
 ## Using the mod
