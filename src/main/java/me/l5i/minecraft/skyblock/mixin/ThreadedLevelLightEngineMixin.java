@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
+import me.l5i.minecraft.skyblock.island.BlockWhitelist;
 import me.l5i.minecraft.skyblock.island.SkyblockVersion;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +24,7 @@ import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -30,10 +32,10 @@ import net.minecraft.world.level.chunk.ProtoChunk;
 
 /**
  * Wipes each generated chunk to air before lighting
- * runs, so world generation can't fill the skyblock
- * void with stone, dirt, and trees. Skyblock worlds
- * only; in any other world vanilla generation is left
- * alone.
+ * runs. Whitelisted blocks (and their block entities)
+ * survive, that's how end portal frames and loot chests
+ * stay behind. Skyblock worlds only; in any other world
+ * vanilla generation is left alone.
  */
 @Mixin(ThreadedLevelLightEngine.class)
 public abstract class ThreadedLevelLightEngineMixin {
@@ -64,6 +66,7 @@ public abstract class ThreadedLevelLightEngineMixin {
 		int minY = protoChunk.getMinY();
 		int maxY = protoChunk.getMaxY();
 
+		Set<Block> keep = BlockWhitelist.keep(level);
 		BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 		BlockState air = Blocks.AIR.defaultBlockState();
 
@@ -73,7 +76,7 @@ public abstract class ThreadedLevelLightEngineMixin {
 					cursor.set(startX + x, y, startZ + z);
 					BlockState state = protoChunk.getBlockState(cursor);
 
-					if (state.isAir()) {
+					if (state.isAir() || keep.contains(state.getBlock())) {
 						continue;
 					}
 
@@ -82,13 +85,20 @@ public abstract class ThreadedLevelLightEngineMixin {
 			}
 		}
 
-		// Cleared blocks lose their block entities too.
+		// Drop block entities for cleared blocks only, so a
+		// kept spawner or chest stays functional.
 		Set<BlockPos> bePositions = new HashSet<>(
 				protoChunk.getBlockEntities().keySet()
 		);
 		bePositions.addAll(protoChunk.getBlockEntityNbts().keySet());
 
 		for (BlockPos bePos : bePositions) {
+			BlockState state = protoChunk.getBlockState(bePos);
+
+			if (keep.contains(state.getBlock())) {
+				continue;
+			}
+
 			protoChunk.removeBlockEntity(bePos);
 		}
 

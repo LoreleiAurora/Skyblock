@@ -11,11 +11,13 @@ generation side of things is quiet, so the void stays the void.
 - Void world generation, with an island placed at spawn at server start
 - Island structures paste with their bounding boxes intact,
   untouched by the chunk wipe
-- An options screen listing the available versions
 - Four map versions to choose from (1.0, 1.1, 2.0, 2.1), stored as a
   game rule, with their own main, nether, and end islands
 - Structure templates bundled in the mod, pasted with vanilla's worldgen
   placement so nothing triggers side effects before you touch it
+- A block whitelist with its own game rules, hidden from the vanilla
+  game rules panel and `/gamerule`, editable in a dedicated screen
+- An options screen listing the available versions
 - Works on the client and on dedicated servers
 
 ## Using the mod
@@ -58,6 +60,16 @@ FabricMC, and the CI enforces it, so a few house rules:
 - Run `./gradlew spotlessApply` before you commit. A pre-commit hook
   (installed automatically on the first build) blocks unformatted or
   unlinted commits.
+- If your change is user facing, add a changeset file under
+  `.changeset/` describing it. Releases are collected from those files:
+
+  ```md
+  ---
+  patch
+  ---
+  Fix islands floating one block too high
+  ```
+
 - Write commit messages in Conventional Commits format:
 
   ```
@@ -71,19 +83,12 @@ FabricMC, and the CI enforces it, so a few house rules:
   `screen`, `mixin`, `assets`, `gradle`, `ci`, and `release`, or you
   can leave the scope off. Anything changeset or version-bump related
   uses the `release` scope, e.g.
-  `chore(release): add island exit portal changeset`; the automated
+  `chore(release): add island exit portal changeset`: the automated
   release PR lands as `chore(release): X.Y.Z`. The commit-msg hook
   (installed alongside the pre-commit hook on the first build) and a
   CI check on every PR both enforce this.
-- If your change is user facing, add a changeset file under
-  `.changeset/` describing it. Releases are collected from those files:
 
-  ```md
-  ---
-  patch
-  ---
-  Fix islands floating one block too high
-  ```
+- Keep pull requests focused. One change per PR reads better in review.
 
 ## Releases
 

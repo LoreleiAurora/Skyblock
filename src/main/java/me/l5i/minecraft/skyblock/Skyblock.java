@@ -6,6 +6,7 @@
 
 package me.l5i.minecraft.skyblock;
 
+import me.l5i.minecraft.skyblock.island.BlockWhitelist;
 import me.l5i.minecraft.skyblock.island.IslandPlacement;
 import me.l5i.minecraft.skyblock.island.SkyblockVersion;
 import org.slf4j.Logger;
@@ -33,6 +34,7 @@ public class Skyblock implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		SkyblockVersion.registerRule();
+		BlockWhitelist.registerRules();
 
 		ServerLifecycleEvents.SERVER_STARTED
 				.register(this::onServerStarted);

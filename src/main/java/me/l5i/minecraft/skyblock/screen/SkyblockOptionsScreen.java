@@ -6,6 +6,7 @@
 
 package me.l5i.minecraft.skyblock.screen;
 
+import me.l5i.minecraft.skyblock.island.BlockWhitelist;
 import me.l5i.minecraft.skyblock.island.SkyblockVersion;
 
 import net.minecraft.client.gui.components.Button;
@@ -22,6 +23,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.gamerules.GameRule;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -29,10 +32,11 @@ import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 
 /**
  * Skyblock world settings: map version and terrain
- * generator. The map version rule doubles as the
- * skyblock-world marker and is written as soon as the
- * screen opens, so leaving via Escape still marks the
- * world.
+ * generator. Applied to the world creation state on
+ * Done; Escape discards, except the version rule: it
+ * doubles as the skyblock-world marker and is written
+ * as soon as the screen opens, so leaving via Escape
+ * still marks the world.
  */
 public final class SkyblockOptionsScreen extends Screen {
 	private enum Terrain {
@@ -57,6 +61,9 @@ public final class SkyblockOptionsScreen extends Screen {
 
 	private SkyblockVersion version;
 	private Terrain terrain;
+	/** Null until the whitelist screen is opened; the
+	 *  toggles get copied into the world state on Done. */
+	private GameRules whitelistRules;
 
 	public SkyblockOptionsScreen(CreateWorldScreen parent) {
 		super(Component.literal("Skyblock Options"));
@@ -129,11 +136,39 @@ public final class SkyblockOptionsScreen extends Screen {
 
 		this.addRenderableWidget(
 				Button.builder(
+								Component.literal("Block Whitelist…"),
+								button -> this.openWhitelist()
+						)
+						.bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+						.build()
+		);
+		y += BUTTON_HEIGHT + 2 * SPACING;
+
+		this.addRenderableWidget(
+				Button.builder(
 								CommonComponents.GUI_DONE,
 								button -> this.applyAndClose()
 						)
 						.bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
 						.build()
+		);
+	}
+
+	private void openWhitelist() {
+		if (this.whitelistRules == null) {
+			this.whitelistRules = SkyblockWhitelistScreen.createRules();
+
+			for (GameRule<Boolean> rule : BlockWhitelist.rules()) {
+				this.whitelistRules.set(
+						rule,
+						this.uiState.getGameRules().get(rule),
+						null
+				);
+			}
+		}
+
+		this.minecraft.setScreenAndShow(
+				new SkyblockWhitelistScreen(this, this.whitelistRules)
 		);
 	}
 
@@ -143,6 +178,16 @@ public final class SkyblockOptionsScreen extends Screen {
 				this.version.ruleValue,
 				null
 		);
+
+		if (this.whitelistRules != null) {
+			for (GameRule<Boolean> rule : BlockWhitelist.rules()) {
+				this.uiState.getGameRules().set(
+						rule,
+						this.whitelistRules.get(rule),
+						null
+				);
+			}
+		}
 
 		if (this.terrain != currentTerrain(this.uiState.getSettings())) {
 			this.uiState.updateDimensions(
