@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  push:
+    branches: [ main ]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # Collects .changeset files into (or updates) a release PR.
+  # The PR's CI gates (Lint, Build) apply like any other PR.
+  version:
+    name: Version Packages
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+      changesets: ${{ steps.prepare.outputs.changesets }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare version bump
+        id: prepare
+        run: |
+          set -euo pipefail
+          out="$(python3 .github/scripts/prepare-release.py)"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+          if [ "$out" = "no-changesets" ]; then
+            echo "changesets=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changesets=true" >> "$GITHUB_OUTPUT"
+            version="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create release PR
+        if: steps.prepare.outputs.changesets == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: changesets/version-bump
+          delete-branch: true
+          title: "chore(release): ${{ steps.prepare.outputs.version }}"
+          body: |
+            Automated changesets release.
+
+            On merge this tags `v${{ steps.prepare.outputs.version }}`
+            and publishes a GitHub Release with jars.
+
+      # Publishing: tag + jars + notes, straight from main.
+      # Runs on every main push; early-exits unless this push
+      # carries a version change (i.e. the release PR merged).
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect release
+        id: detect
+        run: |
+          set -euo pipefail
+          version="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-SNAPSHOT ]]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up JDK
+        if: steps.detect.outputs.release == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 26
+
+      - name: Set up Gradle
+        if: steps.detect.outputs.release == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        if: steps.detect.outputs.release == 'true'
+        # SB_RELEASE keeps the bare X.Y.Z version; without it, builds
+        # carry -SNAPSHOT (+ commit hash in CI).
+        env:
+          SB_RELEASE: 'true'
+        run: ./gradlew build
+
+      - name: Release notes
+        if: steps.detect.outputs.release == 'true'
+        run: python3 .github/scripts/release-notes.py "${{ steps.detect.outputs.version }}" > notes.md
+
+      - name: Collect release jars
+        if: steps.detect.outputs.release == 'true'
+        run: |
+          mkdir -p release
+          find build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} release/ \;
+
+      - name: Publish GitHub Release
+        if: steps.detect.outputs.release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.detect.outputs.version }}
+          name: ${{ steps.detect.outputs.version }}
+          body_path: notes.md
+          files: release/*.jar
+          fail_on_unmatched_files: true

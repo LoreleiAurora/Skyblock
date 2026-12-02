@@ -59,6 +59,22 @@ FabricMC, and the CI enforces it, so a few house rules:
   release PR lands as `chore(release): X.Y.Z`. The commit-msg hook
   (installed alongside the pre-commit hook on the first build) and a
   CI check on every PR both enforce this.
+- If your change is user facing, add a changeset file under
+  `.changeset/` describing it. Releases are collected from those files:
+
+  ```md
+  ---
+  patch
+  ---
+  Fix islands floating one block too high
+  ```
+
+## Releases
+
+On every merge to `main`, the Release workflow collects the changeset
+files into a single version bump PR that updates the mod version and
+`CHANGELOG.md`. Merging that PR tags the release and attaches the mod
+jar to a GitHub Release. You never tag by hand.
 
 ## License
 
