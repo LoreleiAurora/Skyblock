@@ -13,6 +13,8 @@ while IFS= read -r line; do
     case $line in
         # Merge commits carry the branch name, not a message.
         "Merge "*) continue ;;
+        # git revert's auto-generated subject quotes the old one.
+        'Revert "'*) continue ;;
     esac
     if ! printf '%s\n' "$line" | grep -Eq "$pattern"; then
         echo "Invalid commit message: $line"
