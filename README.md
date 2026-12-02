@@ -6,6 +6,13 @@ Every generated chunk is wiped to air, and a small island is placed at
 spawn instead. You start on that island and expand from there. The world
 generation side of things is quiet, so the void stays the void.
 
+## Features
+
+- Void world generation, with an island placed at spawn at server start
+- Island structures paste with their bounding boxes intact,
+  untouched by the chunk wipe
+- Works on the client and on dedicated servers
+
 ## Using the mod
 
 Install [Fabric Loader](https://fabricmc.net/use/) plus
