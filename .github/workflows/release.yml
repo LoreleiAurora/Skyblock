@@ -45,6 +45,9 @@ jobs:
         with:
           branch: changesets/version-bump
           delete-branch: true
+          # Conventional Commits: the commits job validates every
+          # commit on this branch, including the bot's own.
+          commit-message: "chore(release): version packages"
           title: "chore(release): ${{ steps.prepare.outputs.version }}"
           body: |
             Automated changesets release.
