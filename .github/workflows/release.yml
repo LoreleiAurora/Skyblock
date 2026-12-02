@@ -45,6 +45,7 @@ jobs:
         with:
           branch: changesets/version-bump
           delete-branch: true
+          commit-message: "chore(release): version packages ${{ steps.prepare.outputs.version }}"
           title: "chore(release): ${{ steps.prepare.outputs.version }}"
           body: |
             Automated changesets release.
