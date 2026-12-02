@@ -88,6 +88,35 @@ jobs:
       - name: Build
         run: ./gradlew build
 
+      - name: Smoke test server boot
+        # Compiling against a wrong-line Fabric API still passes, so
+        # the only real check is booting: Fabric Loader rejects
+        # mod versions that don't match the Minecraft version.
+        run: |
+          mkdir -p run
+          echo 'eula=true' > run/eula.txt
+          ./gradlew runServer > run/smoke.log 2>&1 &
+          gradle_pid=$!
+          outcome=no-boot
+          for i in $(seq 1 120); do
+            if grep -aq 'Incompatible mods' run/smoke.log; then
+              outcome=incompatible
+              break
+            fi
+            if grep -aq 'Done (' run/smoke.log; then
+              outcome=booted
+              break
+            fi
+            sleep 2
+          done
+          pkill -f KnotServer || true
+          wait "$gradle_pid" 2>/dev/null || true
+          if [ "$outcome" != booted ]; then
+            echo "::error::Server smoke test failed: $outcome"
+            tail -40 run/smoke.log
+            exit 1
+          fi
+
       - name: Upload jars
         uses: actions/upload-artifact@v4
         with:
