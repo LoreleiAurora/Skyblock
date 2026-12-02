@@ -4,10 +4,13 @@
   "package": "me.l5i.minecraft.skyblock.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "ChunkMapMixin",
     "ThreadedLevelLightEngineMixin",
     "WorldGenRegionMixin"
   ],
-  "client": [],
+  "client": [
+    "client.WorldCreationUiStateMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },

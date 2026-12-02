@@ -7,10 +7,10 @@
 package me.l5i.minecraft.skyblock;
 
 import me.l5i.minecraft.skyblock.island.IslandPlacement;
+import me.l5i.minecraft.skyblock.island.SkyblockVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -32,6 +32,8 @@ public class Skyblock implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		SkyblockVersion.registerRule();
+
 		ServerLifecycleEvents.SERVER_STARTED
 				.register(this::onServerStarted);
 	}
@@ -39,7 +41,16 @@ public class Skyblock implements ModInitializer {
 	private void onServerStarted(MinecraftServer server) {
 		ServerLevel overworld = server.overworld();
 
-		LOGGER.info("Placing Skyblock islands");
+		SkyblockVersion version = SkyblockVersion.current(overworld);
+
+		if (version == null) {
+			LOGGER.info(
+					"Not a skyblock world, skipping setup"
+			);
+			return;
+		}
+
+		LOGGER.info("Skyblock version: {}", version);
 
 		// These need to exist before the player spawn search
 		// runs. One tick late and the finder decides there's
@@ -48,7 +59,7 @@ public class Skyblock implements ModInitializer {
 		overworld.setRespawnData(
 				LevelData.RespawnData.of(
 						Level.OVERWORLD,
-						new BlockPos(0, 66, -3),
+						version.spawnPos,
 						0.0f,
 						0.0f
 				)

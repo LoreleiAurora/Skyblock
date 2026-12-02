@@ -11,6 +11,8 @@ generation side of things is quiet, so the void stays the void.
 - Void world generation, with an island placed at spawn at server start
 - Island structures paste with their bounding boxes intact,
   untouched by the chunk wipe
+- An options screen for world creation settings, opened by the
+  Skyblock world preset
 - Works on the client and on dedicated servers
 
 ## Using the mod
