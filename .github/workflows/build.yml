@@ -1,0 +1,96 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate pull request commits and title
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          {
+            git log --format=%s "${{ github.event.pull_request.base.sha }}..HEAD"
+            echo "$PR_TITLE"
+          } | .github/scripts/check-commit-msg.sh
+
+      - name: Validate pushed commits
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          # Fallback to the head commit alone if the pre-push sha is no
+          # longer reachable (force push removed it).
+          if ! git log --format=%s "${{ github.event.before }}..${{ github.sha }}" >/tmp/subjects 2>/dev/null; then
+            git log --format=%s -1 "${{ github.sha }}" >/tmp/subjects
+          fi
+          .github/scripts/check-commit-msg.sh </tmp/subjects
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 26
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Spotless + Checkstyle
+        run: ./gradlew spotlessCheck checkstyleMain
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 26
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew build
+
+      - name: Upload jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.sha }}
+          path: build/libs/*.jar
+          if-no-files-found: error

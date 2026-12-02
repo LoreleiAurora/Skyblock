@@ -1,0 +1,10 @@
+#!/bin/sh
+# Skyblock pre-commit: block unformatted or lint-dirty commits.
+# Same checks `./gradlew check` enforces, minus the slow full build.
+
+if ! ./gradlew --quiet spotlessCheck checkstyleMain; then
+	echo ""
+	echo "Commit blocked. Run './gradlew spotlessApply', fix any checkstyle"
+	echo "findings, then commit again."
+	exit 1
+fi

@@ -34,6 +34,32 @@ each one is traceable to the commit that produced it.
 - `./gradlew runClient`: launch a Minecraft client with the mod.
 - `./gradlew runServer`: launch a dedicated server with the mod.
 
+## Contributing
+
+Contributions are welcome. The repo has a lint setup borrowed from
+FabricMC, and the CI enforces it, so a few house rules:
+
+- Run `./gradlew spotlessApply` before you commit. A pre-commit hook
+  (installed automatically on the first build) blocks unformatted or
+  unlinted commits.
+- Write commit messages in Conventional Commits format:
+
+  ```
+  feat(island): add nether island exit portal
+  fix(screen): clamp whitelist page size
+  chore: bump gradle wrapper
+  ```
+
+  Valid types are `feat`, `fix`, `chore`, `docs`, `refactor`, `test`,
+  and `style`. Valid scopes mirror the project areas: `island`,
+  `screen`, `mixin`, `assets`, `gradle`, `ci`, and `release`, or you
+  can leave the scope off. Anything changeset or version-bump related
+  uses the `release` scope, e.g.
+  `chore(release): add island exit portal changeset`; the automated
+  release PR lands as `chore(release): X.Y.Z`. The commit-msg hook
+  (installed alongside the pre-commit hook on the first build) and a
+  CI check on every PR both enforce this.
+
 ## License
 
 MIT, see [LICENSE.txt](LICENSE.txt).
