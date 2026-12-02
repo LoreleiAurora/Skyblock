@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "l5i_skyblock",
+  "version": "${version}",
+  "name": "Skyblock",
+  "description": "A simple original Skyblock mod",
+  "authors": [
+    "Lorelei Aurora"
+  ],
+  "contact": {
+    "homepage": "https://github.com/LoreleiAurora/Skyblock",
+    "sources": "https://github.com/LoreleiAurora/Skyblock",
+    "issues": "https://github.com/LoreleiAurora/Skyblock/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/l5i_skyblock/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "me.l5i.minecraft.skyblock.Skyblock"
+    ],
+    "client": [
+      "me.l5i.minecraft.skyblock.SkyblockClient"
+    ]
+  },
+  "mixins": [
+    "l5i_skyblock.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
