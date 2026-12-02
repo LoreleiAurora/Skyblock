@@ -251,6 +251,11 @@ def submit() -> int:
                 f'/repos/{REPO}/issues/{pr["number"]}/labels',
                 {'labels': ['dependencies']},
             )
+            api(
+                'POST',
+                f'/repos/{REPO}/pulls/{pr["number"]}/requested_reviewers',
+                {'reviewers': ['LoreleiAurora']},
+            )
         except urllib.error.HTTPError as e:
             if e.code == 422:
                 print('pull request already exists')
