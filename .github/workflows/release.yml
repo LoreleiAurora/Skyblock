@@ -134,7 +134,7 @@ jobs:
 
       - name: Publish Modrinth
         if: steps.detect.outputs.release == 'true'
-        uses: Kira-NT/mc-publish@v3.3.0
+        uses: Kira-NT/mc-publish@v3.3.2
         with:
           modrinth-id: skyblock-thatdumbkitty
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
