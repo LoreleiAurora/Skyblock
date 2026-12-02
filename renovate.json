@@ -7,7 +7,7 @@
     "minecraft": {
       "defaultRegistryUrlTemplate": "https://meta.fabricmc.net/v2/versions/game",
       "format": "json",
-      "transformTemplates": ["{\"releases\": [.[] | select(.stable) | {version}]}"]
+      "transformTemplates": ["{\"releases\": $map($[stable = true], function($v) { {\"version\": $v.version} })}"]
     }
   },
   "customManagers": [
