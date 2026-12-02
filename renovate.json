@@ -2,6 +2,14 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "labels": ["dependencies"],
+  "minimumReleaseAge": "7 days",
+  "rebaseWhen": "behind-base-branch",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security", "dependencies"],
+    "automerge": true
+  },
   "packageRules": [
     {
       "description": "minecraft_version and fabric_version are owned by the Fabric updates workflow",
@@ -11,23 +19,34 @@
       "enabled": false
     },
     {
-      "description": "Fabric artifacts live on maven.fabricmc.net",
+      "description": "Fabric artifacts live on maven.fabricmc.net; loader bumps get human review",
       "matchPackageNames": [
         "net.fabricmc:fabric-loader"
       ],
-      "registryUrls": ["https://maven.fabricmc.net/"]
+      "registryUrls": ["https://maven.fabricmc.net/"],
+      "reviewers": ["LoreleiAurora"]
     },
     {
       "description": "Tooling refresh",
       "matchPackageNames": ["com.diffplug.spotless", "gradle"],
       "matchUpdateTypes": ["minor", "patch"],
-      "groupName": "build tooling"
+      "groupName": "build tooling",
+      "automerge": true,
+      "platformAutomerge": false
     },
     {
       "description": "Tooling major bumps reviewed separately",
       "matchPackageNames": ["com.diffplug.spotless", "gradle"],
       "matchUpdateTypes": ["major"],
-      "groupName": "build tooling major"
+      "groupName": "build tooling major",
+      "labels": ["dependencies", "port"],
+      "reviewers": ["LoreleiAurora"]
+    },
+    {
+      "description": "Auto-merge GitHub Actions bumps",
+      "matchManagers": ["github-actions"],
+      "automerge": true,
+      "platformAutomerge": false
     },
     {
       "description": "Phantom maven dep; loom resolves it from minecraft_version",
