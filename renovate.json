@@ -2,7 +2,6 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "labels": ["dependencies"],
-  "registryUrls": ["https://maven.fabricmc.net/"],
   "customDatasources": {
     "minecraft": {
       "defaultRegistryUrlTemplate": "https://meta.fabricmc.net/v2/versions/game",
@@ -21,6 +20,14 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Fabric artifacts live on maven.fabricmc.net",
+      "matchPackageNames": [
+        "net.fabricmc.fabric-api:fabric-api",
+        "net.fabricmc:fabric-loader"
+      ],
+      "registryUrls": ["https://maven.fabricmc.net/"]
+    },
     {
       "description": "Minecraft + Fabric routine refresh: same major line, suffix-aligned bumps",
       "matchPackageNames": [
