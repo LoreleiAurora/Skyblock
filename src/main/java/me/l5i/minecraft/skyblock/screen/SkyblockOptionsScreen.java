@@ -80,9 +80,11 @@ public final class SkyblockOptionsScreen extends Screen {
 				: selected;
 		this.terrain = currentTerrain(this.uiState.getSettings());
 
-		// Marker write: selecting the preset makes this a
-		// skyblock world even if the user leaves via
-		// Escape. Done overwrites with the picked version.
+		// Marker refresh: selecting the preset already
+		// marks the world (WorldCreationUiStateMixin);
+		// this re-writes on open so the screen's own
+		// default always holds. Done overwrites with the
+		// picked version.
 		this.uiState.getGameRules().set(
 				SkyblockVersion.RULE,
 				this.version.ruleValue,
