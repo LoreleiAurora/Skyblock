@@ -6,10 +6,11 @@
 
 package me.l5i.minecraft.skyblock.island;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.serialization.Codec;
 import me.l5i.minecraft.skyblock.Skyblock;
 
+import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -123,7 +124,8 @@ public enum SkyblockVersion {
 		GameRule<Integer> rule = new GameRule<Integer>(
 				GameRuleCategory.MISC,
 				GameRuleType.INT,
-				IntegerArgumentType.integer(0, RULE_MAX),
+				new IntegerArgument(
+						MinMaxBounds.Bounds.between(0, RULE_MAX)),
 				GameRuleTypeVisitor::visitInteger,
 				Codec.intRange(0, RULE_MAX),
 				Integer::intValue,

@@ -14,10 +14,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.serialization.Codec;
 import me.l5i.minecraft.skyblock.Skyblock;
 
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -59,7 +59,7 @@ public final class BlockWhitelist {
 			GameRule<Boolean> rule = new GameRule<Boolean>(
 					GameRuleCategory.MISC,
 					GameRuleType.BOOL,
-					BoolArgumentType.bool(),
+					BooleanArgument.INSTANCE,
 					GameRuleTypeVisitor::visitBoolean,
 					Codec.BOOL,
 					value -> value ? 1 : 0,

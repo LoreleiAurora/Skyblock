@@ -68,8 +68,7 @@ public final class IslandTemplates {
 			throw new UncheckedIOException(e);
 		}
 
-		StructureTemplate template = new StructureTemplate();
-		template.load(
+		StructureTemplate template = StructureTemplate.load(
 				registries.lookupOrThrow(Registries.BLOCK),
 				tag
 		);
