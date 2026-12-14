@@ -2,6 +2,11 @@
 
 ## 1.0.0
 
+- Selecting the Skyblock world type now marks the world right away, so creating it without opening the options screen still gives a void start.
+- Update Minecraft to 26.4 and Fabric API to 0.169.3+26.4.
+
+## 1.0.0
+
 - The chunk wipe can now leave chosen blocks behind. The options screen
 gains a Block Whitelist page where every block gets its own toggle;
 whitelisted blocks and their block entities, like end portal frames
