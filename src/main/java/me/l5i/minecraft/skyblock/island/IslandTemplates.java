@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerLevel;
@@ -68,11 +69,82 @@ public final class IslandTemplates {
 			throw new UncheckedIOException(e);
 		}
 
+		normalizePalette(tag);
+
+		//? if >=26.4 {
 		StructureTemplate template = StructureTemplate.load(
 				registries.lookupOrThrow(Registries.BLOCK),
 				tag
 		);
+		//? } else {
+		/*StructureTemplate template = new StructureTemplate();
+		template.load(
+				registries.lookupOrThrow(Registries.BLOCK),
+				tag
+		);*/
+		//? }
 		return template;
+	}
+
+	/** 26.3 renamed palette keys to id/properties; both
+	 *  spellings are mirrored so one shared template
+	 *  loads on every version. */
+	private static void normalizePalette(CompoundTag tag) {
+		if (tag.contains("palette")) {
+			normalizePaletteList(
+					tag.getListOrEmpty("palette")
+			);
+		}
+
+		if (tag.contains("palettes")) {
+			ListTag palettes = tag.getListOrEmpty("palettes");
+
+			for (int i = 0; i < palettes.size(); i++) {
+				normalizePaletteList(
+						palettes.getListOrEmpty(i)
+				);
+			}
+		}
+	}
+
+	private static void normalizePaletteList(ListTag palette) {
+		for (int i = 0; i < palette.size(); i++) {
+			CompoundTag entry = palette.getCompoundOrEmpty(i);
+
+			if (entry.contains("id")
+					&& !entry.contains("Name")) {
+				entry.putString(
+						"Name",
+						entry.getStringOr("id", "")
+				);
+			}
+
+			if (entry.contains("Name")
+					&& !entry.contains("id")) {
+				entry.putString(
+						"id",
+						entry.getStringOr("Name", "")
+				);
+			}
+
+			if (entry.contains("properties")
+					&& !entry.contains("Properties")) {
+				entry.put(
+						"Properties",
+						entry.getCompoundOrEmpty("properties")
+								.copy()
+				);
+			}
+
+			if (entry.contains("Properties")
+					&& !entry.contains("properties")) {
+				entry.put(
+						"properties",
+						entry.getCompoundOrEmpty("Properties")
+								.copy()
+				);
+			}
+		}
 	}
 
 	public static void place(
