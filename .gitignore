@@ -16,3 +16,7 @@ hs_err_pid*
 
 # Common working directory
 run
+
+# Python bytecode caches (CI helper scripts)
+__pycache__/
+*.pyc
