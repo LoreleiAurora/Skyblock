@@ -14,20 +14,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.mojang.serialization.Codec;
 import me.l5i.minecraft.skyblock.Skyblock;
 
-import net.minecraft.commands.arguments.BooleanArgument;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
-import net.minecraft.world.level.gamerules.GameRuleType;
-import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
+
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 
 /**
  * One game rule per block, discovered from the block
@@ -56,27 +52,17 @@ public final class BlockWhitelist {
 				continue;
 			}
 
-			GameRule<Boolean> rule = new GameRule<Boolean>(
-					GameRuleCategory.MISC,
-					GameRuleType.BOOL,
-					BooleanArgument.INSTANCE,
-					GameRuleTypeVisitor::visitBoolean,
-					Codec.BOOL,
-					value -> value ? 1 : 0,
-					Boolean.FALSE,
-					FeatureFlagSet.of()
-			);
-			Registry.register(
-					BuiltInRegistries.GAME_RULE,
-					Identifier.fromNamespaceAndPath(
-							Skyblock.MOD_ID,
-							// Namespace included so two mods can
-							// never collide on the same path.
-							"keep_" + id.getNamespace()
-									+ "/" + path
-					),
-					rule
-			);
+			GameRule<Boolean> rule = GameRuleBuilder.forBoolean(false)
+					.category(GameRuleCategory.MISC)
+					.buildAndRegister(
+							Identifier.fromNamespaceAndPath(
+									Skyblock.MOD_ID,
+									// Namespace included so two mods can
+									// never collide on the same path.
+									"keep_" + id.getNamespace()
+											+ "/" + path
+							)
+					);
 			RULES.add(rule);
 			BLOCK_BY_RULE.put(rule, block);
 		}
