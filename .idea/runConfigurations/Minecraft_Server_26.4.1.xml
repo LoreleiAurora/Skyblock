@@ -1,5 +1,5 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="Minecraft Server" type="GradleRunConfiguration" factoryName="Gradle">
+  <configuration default="false" name="Minecraft Server 26.4.1" type="GradleRunConfiguration" factoryName="Gradle" folderName="26.4.1">
     <ExternalSystemSettings>
       <option name="executionName" />
       <option name="externalProjectPath" value="$PROJECT_DIR$" />
@@ -10,7 +10,7 @@
       </option>
       <option name="taskNames">
         <list>
-          <option value="runServer" />
+          <option value=":26.4.1:runServer" />
         </list>
       </option>
       <option name="vmOptions" />

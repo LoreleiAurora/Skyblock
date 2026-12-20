@@ -2,8 +2,20 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/Skyblock.main.iml" filepath="$PROJECT_DIR$/.idea/modules/Skyblock.main.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/Skyblock.test.iml" filepath="$PROJECT_DIR$/.idea/modules/Skyblock.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.1/Skyblock.26_1.main.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.1/Skyblock.26_1.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.1/Skyblock.26_1.test.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.1/Skyblock.26_1.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.1.1/Skyblock.26_1_1.main.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.1.1/Skyblock.26_1_1.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.1.1/Skyblock.26_1_1.test.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.1.1/Skyblock.26_1_1.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.1.2/Skyblock.26_1_2.main.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.1.2/Skyblock.26_1_2.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.1.2/Skyblock.26_1_2.test.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.1.2/Skyblock.26_1_2.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.2/Skyblock.26_2.main.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.2/Skyblock.26_2.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.2/Skyblock.26_2.test.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.2/Skyblock.26_2.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.3/Skyblock.26_3.main.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.3/Skyblock.26_3.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.3/Skyblock.26_3.test.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.3/Skyblock.26_3.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.4/Skyblock.26_4.main.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.4/Skyblock.26_4.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.4/Skyblock.26_4.test.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.4/Skyblock.26_4.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.4.1/Skyblock.26_4_1.main.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.4.1/Skyblock.26_4_1.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/versions/26.4.1/Skyblock.26_4_1.test.iml" filepath="$PROJECT_DIR$/.idea/modules/versions/26.4.1/Skyblock.26_4_1.test.iml" />
     </modules>
   </component>
 </project>
