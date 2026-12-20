@@ -1,4 +1,4 @@
 ---
 minor
 ---
-Update Minecraft to 26.4 and Fabric API to 0.169.3+26.4.
+Add support for Minecraft 26.1 through 26.4.1 with per-version Stonecutter builds.
