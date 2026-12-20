@@ -6,21 +6,20 @@
 
 package me.l5i.minecraft.skyblock.island;
 
-import com.mojang.serialization.Codec;
 import me.l5i.minecraft.skyblock.Skyblock;
 
-import net.minecraft.advancements.predicates.MinMaxBounds;
-import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.gamerules.GameRule;
 import net.minecraft.world.level.gamerules.GameRuleCategory;
-import net.minecraft.world.level.gamerules.GameRuleType;
-import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+
+import net.fabricmc.fabric.api.gamerule.v1.GameRuleBuilder;
 
 /**
  * The map versions and the game rule that stores the
@@ -109,9 +108,36 @@ public enum SkyblockVersion {
 				: fromRuleValue(value);
 	}
 
+	/** The Skyblock preset uses a custom noise settings
+	 *  key, so the mod can recognise the world from the
+	 *  overworld generator before the world's game rules
+	 *  are loaded. */
+	public static final ResourceKey<NoiseGeneratorSettings> SKYBLOCK_SETTINGS =
+			ResourceKey.create(
+					Registries.NOISE_SETTINGS,
+					Identifier.fromNamespaceAndPath(
+							Skyblock.MOD_ID,
+							"skyblock"
+					)
+			);
+
 	/** True when the world was created with the Skyblock
 	 *  preset. Cheap enough for the worldgen hot path. */
 	public static boolean isActive(ServerLevel level) {
+		return isSkyblockPreset(level) || activeByRule(level);
+	}
+
+	private static boolean isSkyblockPreset(ServerLevel level) {
+		ChunkGenerator generator = level.getServer()
+				.overworld()
+				.getChunkSource()
+				.getGenerator();
+
+		return generator instanceof NoiseBasedChunkGenerator noise
+				&& noise.stable(SKYBLOCK_SETTINGS);
+	}
+
+	private static boolean activeByRule(ServerLevel level) {
 		Integer value = level.getGameRules().get(RULE);
 		return value != null && value != 0;
 	}
@@ -121,24 +147,14 @@ public enum SkyblockVersion {
 	 *  registry default 0 marks worlds that never went
 	 *  through the Skyblock preset. */
 	public static void registerRule() {
-		GameRule<Integer> rule = new GameRule<Integer>(
-				GameRuleCategory.MISC,
-				GameRuleType.INT,
-				new IntegerArgument(
-						MinMaxBounds.Bounds.between(0, RULE_MAX)),
-				GameRuleTypeVisitor::visitInteger,
-				Codec.intRange(0, RULE_MAX),
-				Integer::intValue,
-				0,
-				FeatureFlagSet.of()
-		);
-		RULE = Registry.register(
-				BuiltInRegistries.GAME_RULE,
-				Identifier.fromNamespaceAndPath(
-						Skyblock.MOD_ID,
-						"skyblock_version"
-				),
-				rule
-		);
+		RULE = GameRuleBuilder.forInteger(0)
+				.range(0, RULE_MAX)
+				.category(GameRuleCategory.MISC)
+				.buildAndRegister(
+						Identifier.fromNamespaceAndPath(
+								Skyblock.MOD_ID,
+								"skyblock_version"
+						)
+				);
 	}
 }
