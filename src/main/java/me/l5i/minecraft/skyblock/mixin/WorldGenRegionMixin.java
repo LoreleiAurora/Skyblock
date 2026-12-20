@@ -6,6 +6,7 @@
 
 package me.l5i.minecraft.skyblock.mixin;
 
+import me.l5i.minecraft.skyblock.island.IslandPlacement;
 import me.l5i.minecraft.skyblock.island.SkyblockVersion;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,13 +41,13 @@ public abstract class WorldGenRegionMixin {
 			return;
 		}
 
-		ChunkPos center = ((WorldGenRegion) (Object) this).getCenter();
+		ChunkPos target = new ChunkPos(
+				pos.getX() >> 4,
+				pos.getZ() >> 4
+		);
 
-		if (center.x() == (pos.getX() >> 4)
-				&& center.z() == (pos.getZ() >> 4)) {
-			return;
+		if (IslandPlacement.isChunkCleared(level, target)) {
+			cir.setReturnValue(false);
 		}
-
-		cir.setReturnValue(false);
 	}
 }
