@@ -36,6 +36,8 @@ public class Skyblock implements ModInitializer {
 		SkyblockVersion.registerRule();
 		BlockWhitelist.registerRules();
 
+		ServerLifecycleEvents.SERVER_STARTING
+				.register(server -> IslandPlacement.reset());
 		ServerLifecycleEvents.SERVER_STARTED
 				.register(this::onServerStarted);
 	}

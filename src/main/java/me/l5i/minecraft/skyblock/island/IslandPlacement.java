@@ -145,4 +145,11 @@ public final class IslandPlacement {
 		return CLEARED.computeIfAbsent(world.dimension(), k -> ConcurrentHashMap.newKeySet())
 				.add(pos);
 	}
+
+	/** Drops per-world chunk tracking between world loads:
+	 *  the client reuses the JVM, and stale entries would
+	 *  skip clearing a newly loaded world's chunks. */
+	public static void reset() {
+		CLEARED.clear();
+	}
 }
