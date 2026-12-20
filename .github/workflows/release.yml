@@ -58,16 +58,16 @@ jobs:
             publishes a GitHub Release with jars, and uploads them
             to Modrinth.
 
-      # Publishing: tag + jars + notes + Modrinth, straight from main.
+      # Publishing: tag + jars + notes, straight from main.
       # Runs on every main push; early-exits unless this push
       # carries a version change (i.e. the release PR merged).
   publish:
     name: Publish
     runs-on: ubuntu-latest
-    # Scoped environment holding MODRINTH_TOKEN. Restrict its
-    # "Deployment branches and tags" policy to main in the repo's
-    # environment settings so other branches can't reach the token.
-    environment: release
+    outputs:
+      version: ${{ steps.detect.outputs.version }}
+      release: ${{ steps.detect.outputs.release }}
+      jars: ${{ steps.jars.outputs.jars }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -80,11 +80,11 @@ jobs:
           set -euo pipefail
           version="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          # Kept in sync from gradle.properties so the published
-          # Modrinth version targets the same MC release the mod
-          # declares as a dependency.
-          game_version="$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)"
-          echo "game-version=$game_version" >> "$GITHUB_OUTPUT"
+          # One entry per supported Minecraft release, straight from
+          # the stonecutter table headers, so the published Modrinth
+          # version targets every MC release a jar was built for.
+          game_versions="$(sed -n 's/^mod.mc_compat = "\(.*\)"$/\1/p' stonecutter.properties.toml | paste -sd,)"
+          echo "game-versions=$game_versions" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-SNAPSHOT ]]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
           elif git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
@@ -110,7 +110,7 @@ jobs:
         # carry -SNAPSHOT (+ commit hash in CI).
         env:
           SB_RELEASE: 'true'
-        run: ./gradlew build
+        run: ./gradlew buildAll
 
       - name: Release notes
         if: steps.detect.outputs.release == 'true'
@@ -132,19 +132,75 @@ jobs:
           files: release/*.jar
           fail_on_unmatched_files: true
 
-      - name: Publish Modrinth
+      - name: Upload release jars
         if: steps.detect.outputs.release == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-jars-${{ steps.detect.outputs.version }}
+          path: release/*.jar
+          if-no-files-found: error
+
+      - name: List release jars
+        if: steps.detect.outputs.release == 'true'
+        id: jars
+        run: |
+          # Jar names carry the Minecraft version as SemVer build
+          # metadata: Skyblock-<mod version>+<minecraft version>.jar
+          jars="$(find release -name '*.jar' ! -name '*-sources.jar' -printf '%f\n' | sort | sed 's/.*/"&"/' | paste -sd, -)"
+          echo "jars=[$jars]" >> "$GITHUB_OUTPUT"
+
+  # One mc-publish call per jar: mc-publish propagates a single
+  # version across a call, so a shared call would tag every jar
+  # with every Minecraft version.
+  modrinth:
+    name: Publish Modrinth ${{ matrix.jar }}
+    needs: publish
+    if: needs.publish.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    # Scoped environment holding MODRINTH_TOKEN. Restrict its
+    # "Deployment branches and tags" policy to main in the repo's
+    # environment settings so other branches can't reach the token.
+    environment: release
+    strategy:
+      fail-fast: false
+      matrix:
+        jar: ${{ fromJSON(needs.publish.outputs.jars) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Release notes
+        run: python3 .github/scripts/release-notes.py "${{ needs.publish.outputs.version }}" > notes.md
+
+      - name: Download release jars
+        uses: actions/download-artifact@v7
+        with:
+          name: release-jars-${{ needs.publish.outputs.version }}
+          path: release
+
+      - name: Derive Modrinth version
+        id: version
+        # Jar names carry the Minecraft line as build metadata:
+        # Skyblock-<mod version>+<minecraft version>.jar. Modrinth
+        # version numbers are per-project identifiers, so each jar
+        # needs its own: <mod version>+<minecraft version>.
+        run: |
+          v="${{ matrix.jar }}"
+          v="${v#Skyblock-}"
+          v="${v%.jar}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Publish Modrinth
         uses: Kira-NT/mc-publish@v3.3.2
         with:
           modrinth-id: skyblock-thatdumbkitty
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-          files: release/*.jar
-          name: Skyblock ${{ steps.detect.outputs.version }}
-          version: ${{ steps.detect.outputs.version }}
+          files: release/${{ matrix.jar }}
+          name: Skyblock ${{ steps.version.outputs.version }}
+          version: ${{ steps.version.outputs.version }}
           version-type: release
           # release-notes.py extracted only this version's
           # CHANGELOG.md section into notes.md.
           changelog-file: notes.md
           loaders: fabric
-          game-versions: ${{ steps.detect.outputs.game-version }}
           dependencies: fabric-api(required)

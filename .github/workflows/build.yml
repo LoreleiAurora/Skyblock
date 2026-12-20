@@ -60,7 +60,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Spotless + Checkstyle
-        run: ./gradlew spotlessCheck checkstyleMain
+        run: ./gradlew lintAll
 
   build:
     name: Build
@@ -82,40 +82,43 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build
-        run: ./gradlew build
+        run: ./gradlew buildAll
 
       - name: Smoke test server boot
         # Compiling against a wrong-line Fabric API still passes, so
         # the only real check is booting: Fabric Loader rejects
         # mod versions that don't match the Minecraft version.
         run: |
-          mkdir -p run
-          echo 'eula=true' > run/eula.txt
-          ./gradlew runServer > run/smoke.log 2>&1 &
-          gradle_pid=$!
-          outcome=no-boot
-          for i in $(seq 1 120); do
-            if grep -aq 'Incompatible mods' run/smoke.log; then
-              outcome=incompatible
-              break
+          versions=($(sed -n 's/^\["\([^"]*\)"\]$/\1/p' stonecutter.properties.toml))
+          for v in "${versions[@]}"; do
+            mkdir -p run
+            echo 'eula=true' > run/eula.txt
+            ./gradlew ":$v:runServer" > "run/smoke-$v.log" 2>&1 &
+            gradle_pid=$!
+            outcome=no-boot
+            for i in $(seq 1 120); do
+              if grep -aq 'Incompatible mods' "run/smoke-$v.log"; then
+                outcome=incompatible
+                break
+              fi
+              if grep -aq 'Done (' "run/smoke-$v.log"; then
+                outcome=booted
+                break
+              fi
+              sleep 2
+            done
+            pkill -f KnotServer || true
+            wait "$gradle_pid" 2>/dev/null || true
+            if [ "$outcome" != booted ]; then
+              echo "::error::Server smoke test failed for $v: $outcome"
+              tail -40 "run/smoke-$v.log"
+              exit 1
             fi
-            if grep -aq 'Done (' run/smoke.log; then
-              outcome=booted
-              break
-            fi
-            sleep 2
           done
-          pkill -f KnotServer || true
-          wait "$gradle_pid" 2>/dev/null || true
-          if [ "$outcome" != booted ]; then
-            echo "::error::Server smoke test failed: $outcome"
-            tail -40 run/smoke.log
-            exit 1
-          fi
 
       - name: Upload jars
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.sha }}
-          path: build/libs/*.jar
+          path: build/libs/**/*.jar
           if-no-files-found: error

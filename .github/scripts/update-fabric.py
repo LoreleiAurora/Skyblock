@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Keeps minecraft_version and fabric_version in lockstep: one PR per
-Minecraft line bump (carrying the matching Fabric API build), plus
-same-line Fabric API patch PRs. Renovate cannot express the tie, so
-this script owns the pair.
+"""Keeps the stonecutter version tables in lockstep with upstream:
+one PR per new Minecraft line (adding a version node with the
+matching Fabric API build), plus same-line Fabric API patch PRs.
+Renovate cannot express the tie, so this script owns the pair.
 
 Phases (run as subcommands):
   prepare  diff current versions vs upstream, stage branches
-  smoke    boot a dedicated server against each staged branch
+  smoke    boot a dedicated server for each staged branch
   submit   push branches and open pull requests
 
 State between phases lives in /tmp/fabric-update.json (same runner).
@@ -22,7 +22,8 @@ import urllib.request
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-props_path = root / 'gradle.properties'
+props_path = root / 'stonecutter.properties.toml'
+settings_path = root / 'settings.gradle'
 META_GAME = 'https://meta.fabricmc.net/v2/versions/game'
 MAVEN_META = (
     'https://maven.fabricmc.net/'
@@ -32,15 +33,82 @@ REPO = 'LoreleiAurora/Skyblock'
 STATE = Path('/tmp/fabric-update.json')
 
 
-def prop(name: str) -> str:
-    text = props_path.read_text()
-    return re.search(rf'^{name}=(\S+)', text, re.M).group(1)
+def read_tables() -> dict[str, dict]:
+    """Parses stonecutter.properties.toml into
+    {line: {compat, releases, fabric}}."""
+    tables: dict[str, dict] = {}
+    current: tuple[str, dict] | None = None
+    for line in props_path.read_text().splitlines():
+        header = re.match(r'^\["([^"]+)"\]\s*$', line)
+        if header:
+            current = (header.group(1), {})
+            tables[header.group(1)] = current[1]
+            continue
+        if current is None:
+            continue
+        compat = re.match(r'^mod\.mc_compat = "([^"]+)"\s*$', line)
+        if compat:
+            current[1]['compat'] = compat.group(1)
+            continue
+        releases = re.match(r'^mod\.mc_releases = \[([^\]]*)\]\s*$', line)
+        if releases:
+            current[1]['releases'] = re.findall(r'"([^"]+)"', releases.group(1))
+            continue
+        fabric = re.match(r'^deps\.fabric_api = "([^"]+)"\s*$', line)
+        if fabric:
+            current[1]['fabric'] = fabric.group(1)
+    return tables
 
 
-def set_prop(name: str, value: str) -> None:
+def write_tables(tables: dict[str, dict], order: list[str]) -> None:
+    """Rewrites only the table bodies; the preamble and any other
+    tables stay untouched."""
     text = props_path.read_text()
-    text = re.sub(rf'(?m)^{name}=\S+$', f'{name}={value}', text)
-    props_path.write_text(text)
+    preamble = text.split('\n["', 1)[0]
+    blocks = []
+    for name in order:
+        t = tables[name]
+        releases = ', '.join(f'"{r}"' for r in t['releases'])
+        blocks.append(
+            f'\n["{name}"]\n'
+            f'mod.mc_compat = "{t["compat"]}"\n'
+            f'mod.mc_releases = [{releases}]\n'
+            f'deps.fabric_api = "{t["fabric"]}"\n'
+        )
+    props_path.write_text(preamble + ''.join(blocks))
+
+
+def order_in_file() -> list[str]:
+    return re.findall(r'(?m)^\["([^"]+)"\]\s*$', props_path.read_text())
+
+
+def set_versions(order: list[str], newest: str) -> None:
+    text = settings_path.read_text()
+    listed = ', '.join(f"'{v}'" for v in order)
+    text = re.sub(
+        r'(?m)^\t\tversions .*$',
+        f'\t\tversions {listed}',
+        text,
+    )
+    text = re.sub(
+        r"^\t\tvcsVersion = '[^']*'",
+        f"\t\tvcsVersion = '{newest}'",
+        text,
+        flags=re.M,
+    )
+    settings_path.write_text(text)
+
+
+def set_active(newest: str) -> None:
+    path = root / 'stonecutter.gradle'
+    text = path.read_text()
+    text = re.sub(
+        r"^stonecutter\.active '[^']*'",
+        f"stonecutter.active '{newest}'",
+        text,
+        flags=re.M,
+    )
+    path.write_text(text)
 
 
 def fetch_json(url: str):
@@ -58,10 +126,9 @@ def git(*args: str) -> None:
 
 
 def decide() -> list[dict]:
-    """Returns every applicable update: a Minecraft line bump and/or
-    a same-line Fabric API patch. Independent branches."""
-    mc = prop('minecraft_version')
-    fabric = prop('fabric_version')
+    """Returns every applicable update: a new Minecraft version node
+    and/or a same-line Fabric API patch. Independent branches."""
+    tables = read_tables()
 
     game = fetch_json(META_GAME)
     newest_mc = next(
@@ -77,7 +144,7 @@ def decide() -> list[dict]:
 
     updates = []
 
-    if newest_mc and newest_mc != mc:
+    if newest_mc and newest_mc not in tables:
         builds = builds_for(newest_mc)
         if builds:
             api = builds[-1]
@@ -85,28 +152,31 @@ def decide() -> list[dict]:
                 'kind': 'minecraft',
                 'minecraft': newest_mc,
                 'fabric': api,
-                'title': f'chore(deps): update minecraft to {newest_mc}',
+                'title': f'chore(deps): add minecraft {newest_mc}',
                 'body': (
-                    f'Minecraft {mc} -> {newest_mc}, Fabric API '
-                    f'{fabric} -> {api}. Verified by build and server '
-                    'smoke test.'
+                    f'Adds Minecraft {newest_mc} with Fabric API {api} '
+                    'as a new stonecutter version node. Verified by '
+                    'build and server smoke test.'
                 ),
             })
         else:
             print(f'no fabric-api build for {newest_mc} yet, waiting')
 
-    latest = builds_for(mc)
-    if latest and latest[-1] != fabric:
-        api = latest[-1]
-        updates.append({
-            'kind': 'fabric',
-            'fabric': api,
-            'title': f'chore(deps): update fabric-api to {api}',
-            'body': (
-                f'Fabric API {fabric} -> {api}, same Minecraft line '
-                f'({mc}). Verified by build and server smoke test.'
-            ),
-        })
+    for line in tables:
+        current = tables[line]['fabric']
+        latest = builds_for(line)
+        if latest and latest[-1] != current:
+            api = latest[-1]
+            updates.append({
+                'kind': 'fabric',
+                'minecraft': line,
+                'fabric': api,
+                'title': f'chore(deps): update fabric-api to {api}',
+                'body': (
+                    f'Fabric API for {line}: {current} -> {api}. '
+                    'Verified by build and server smoke test.'
+                ),
+            })
 
     return updates
 
@@ -137,20 +207,33 @@ def prepare() -> int:
         branch = 'deps/' + safe.strip('-')
         git('checkout', '-q', '-B', branch, base)
 
+        tables = read_tables()
+        order = order_in_file()
         if update['kind'] == 'minecraft':
-            set_prop('minecraft_version', update['minecraft'])
-            set_prop('fabric_version', update['fabric'])
+            tables[update['minecraft']] = {
+                'compat': update['minecraft'],
+                'releases': [update['minecraft']],
+                'fabric': update['fabric'],
+            }
+            order.append(update['minecraft'])
+            write_tables(tables, order)
+            set_versions(order, update['minecraft'])
+            set_active(update['minecraft'])
             bump = 'minor'
             text = (
-                f"Update Minecraft to {update['minecraft']} and "
-                f"Fabric API to {update['fabric']}."
+                f'Add support for Minecraft {update["minecraft"]} and '
+                f'Fabric API {update["fabric"]}.'
             )
         else:
-            set_prop('fabric_version', update['fabric'])
+            tables[update['minecraft']]['fabric'] = update['fabric']
+            write_tables(tables, order)
             bump = 'patch'
-            text = f"Update Fabric API to {update['fabric']}."
+            text = (
+                f'Update Fabric API for {update["minecraft"]} to '
+                f'{update["fabric"]}.'
+            )
 
-        changeset = root / f".changeset/update-{update['kind']}.md"
+        changeset = root / f'.changeset/update-{update["kind"]}.md'
         changeset.write_text(f'---\n{bump}\n---\n{text}\n')
 
         git('add', '-A')
@@ -164,9 +247,10 @@ def prepare() -> int:
 
 
 def smoke() -> int:
-    """Boots a dedicated server per branch; fails when the loader
-    rejects the mod set or the server never reaches Done. Marks
-    each entry so submit() only opens verified pull requests."""
+    """Boots a dedicated server for the touched version node per
+    branch; fails when the loader rejects the mod set or the server
+    never reaches Done. Marks each entry so submit() only opens
+    verified pull requests."""
     run_dir = root / 'run'
     run_dir.mkdir(exist_ok=True)
     (run_dir / 'eula.txt').write_text('eula=true\n')
@@ -176,10 +260,11 @@ def smoke() -> int:
     for entry in state['updates']:
         git('checkout', '-q', entry['branch'])
 
+        node = entry['minecraft']
         log_path = Path('/tmp/fabric-update-smoke.log')
         with log_path.open('w') as log:
             proc = subprocess.Popen(
-                ['./gradlew', 'runServer'],
+                ['./gradlew', f':{node}:runServer'],
                 cwd=root,
                 stdout=log,
                 stderr=subprocess.STDOUT,

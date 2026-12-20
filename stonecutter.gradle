@@ -1,0 +1,82 @@
+apply plugin: 'com.diffplug.spotless'
+
+stonecutter.active '26.4.1'
+
+repositories {
+	mavenCentral()
+}
+
+spotless {
+	lineEndings = 'UNIX'
+
+	java {
+		target 'src/main/java/**/*.java'
+		licenseHeaderFile(rootProject.file('HEADER'))
+		removeUnusedImports()
+		importOrder('java', 'javax', '', 'net.minecraft', 'net.fabricmc')
+		leadingSpacesToTabs()
+		trimTrailingWhitespace()
+	}
+
+	json {
+		target 'src/main/resources/assets/l5i_skyblock/lang/en_us.json'
+		gson().indentWithSpaces(2).sortByKeys()
+	}
+
+	groovyGradle {
+		target '*.gradle'
+		greclipse()
+	}
+}
+
+tasks.named('stonecutterIdea') {
+	doLast {
+		file('.idea/runConfigurations')
+				.listFiles()
+				?.findAll { it.name ==~ /Stonecutter_switchTo.+\.xml/ }
+				?.each { configFile ->
+					def version = configFile.name.substring(
+							'Stonecutter_switchTo'.length(),
+							configFile.name.length() - '.xml'.length()
+					)
+					def content = configFile.getText('UTF-8')
+					def updated = content.replaceFirst(/folderName="[^"]*"/, "folderName=\"${version}\"")
+					if (updated != content) {
+						configFile.setText(updated, 'UTF-8')
+					}
+				}
+	}
+}
+
+tasks.register('checkstyleAll') {
+	group = 'verification'
+	description = 'Runs Checkstyle on every supported version.'
+	dependsOn stonecutter.tasks.names('checkstyleMain')
+}
+
+tasks.register('lintAll') {
+	group = 'verification'
+	description = 'Runs Spotless on the active source and Checkstyle on every supported version.'
+	dependsOn 'spotlessCheck', 'checkstyleAll'
+}
+
+tasks.named('check') {
+	dependsOn 'lintAll'
+}
+
+tasks.register('installGitHooks', Exec) {
+	group = 'build setup'
+	description = 'Points core.hooksPath at the committed .githooks dir.'
+	commandLine 'git', 'config', 'core.hooksPath', '.githooks'
+	// no-op in CI checkouts without .git or when git is unavailable
+	onlyIf { file('.git').isDirectory() }
+	ignoreExitValue = true
+}
+
+tasks.register('buildAll') {
+	group = 'build'
+	description = 'Builds and collects mod jars for every supported Minecraft version.'
+	dependsOn 'lintAll'
+	dependsOn 'installGitHooks'
+	dependsOn stonecutter.tasks.names('buildAndCollect')
+}

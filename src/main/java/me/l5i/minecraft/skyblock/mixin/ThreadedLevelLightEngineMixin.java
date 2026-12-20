@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 import me.l5i.minecraft.skyblock.island.BlockWhitelist;
+import me.l5i.minecraft.skyblock.island.IslandPlacement;
 import me.l5i.minecraft.skyblock.island.SkyblockVersion;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -61,6 +62,11 @@ public abstract class ThreadedLevelLightEngineMixin {
 		}
 
 		ChunkPos pos = protoChunk.getPos();
+
+		if (!IslandPlacement.markChunkCleared(level, pos)) {
+			return;
+		}
+
 		int startX = pos.getMinBlockX();
 		int startZ = pos.getMinBlockZ();
 		int minY = protoChunk.getMinY();
