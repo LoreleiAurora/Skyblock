@@ -3,7 +3,7 @@
 # Single source of truth for the format; used by the commit-msg hook
 # in .githooks and by the commits job in build.yml.
 
-types='feat|fix|chore|docs|refactor|test|style'
+types='feat|fix|chore|docs|refactor|test|style|build|ci'
 scopes='island|screen|mixin|assets|gradle|ci|release|deps'
 pattern="^($types)(\\(($scopes)\\))?!?: .+"
 
@@ -25,7 +25,7 @@ done
 if [ $status -ne 0 ]; then
     echo ""
     echo "Expected: <type>(<scope>)?: <subject>"
-    echo "Types:    feat, fix, chore, docs, refactor, test, style"
+    echo "Types:    feat, fix, chore, docs, refactor, test, style, build, ci"
     echo "Scopes:   island, screen, mixin, assets, gradle, ci, release, deps"
     echo 'Examples: feat(island): add nether island exit portal'
     echo '          fix(screen): clamp whitelist page size'
