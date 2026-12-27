@@ -62,9 +62,31 @@ jobs:
       - name: Spotless + Checkstyle
         run: ./gradlew lintAll
 
-  build:
-    name: Build
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: List supported versions
+        id: list
+        run: |
+          # One matrix job per stonecutter node, so every version
+          # builds and boots in parallel.
+          versions="[$(sed -n 's/^\["\([^"]*\)"\]$/"\1",/p' stonecutter.properties.toml | sed 's/,$//' | paste -sd, -)]"
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.version }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.plan.outputs.versions) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -82,45 +104,43 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build
-        run: ./gradlew buildAll
+        run: ./gradlew ":${{ matrix.version }}:buildAndCollect"
 
       - name: Smoke test server boot
         # Compiling against a wrong-line Fabric API still passes, so
         # the only real check is booting: Fabric Loader rejects
         # mod versions that don't match the Minecraft version.
         run: |
-          versions=($(sed -n 's/^\["\([^"]*\)"\]$/\1/p' stonecutter.properties.toml))
-          for v in "${versions[@]}"; do
-            # Loom runs each version's server in the node's own
-            # run directory, so the eula goes there.
-            mkdir -p "versions/$v/run"
-            echo 'eula=true' > "versions/$v/run/eula.txt"
-            ./gradlew ":$v:runServer" > "run/smoke-$v.log" 2>&1 &
-            gradle_pid=$!
-            outcome=no-boot
-            for i in $(seq 1 120); do
-              if grep -aq 'Incompatible mods' "run/smoke-$v.log"; then
-                outcome=incompatible
-                break
-              fi
-              if grep -aq 'Done (' "run/smoke-$v.log"; then
-                outcome=booted
-                break
-              fi
-              sleep 2
-            done
-            pkill -f KnotServer || true
-            wait "$gradle_pid" 2>/dev/null || true
-            if [ "$outcome" != booted ]; then
-              echo "::error::Server smoke test failed for $v: $outcome"
-              tail -40 "run/smoke-$v.log"
-              exit 1
+          v="${{ matrix.version }}"
+          # Loom runs each version's server in the node's own
+          # run directory, so the eula goes there.
+          mkdir -p "versions/$v/run" run
+          echo 'eula=true' > "versions/$v/run/eula.txt"
+          ./gradlew ":$v:runServer" > "run/smoke-$v.log" 2>&1 &
+          gradle_pid=$!
+          outcome=no-boot
+          for i in $(seq 1 120); do
+            if grep -aq 'Incompatible mods' "run/smoke-$v.log"; then
+              outcome=incompatible
+              break
             fi
+            if grep -aq 'Done (' "run/smoke-$v.log"; then
+              outcome=booted
+              break
+            fi
+            sleep 2
           done
+          pkill -f KnotServer || true
+          wait "$gradle_pid" 2>/dev/null || true
+          if [ "$outcome" != booted ]; then
+            echo "::error::Server smoke test failed for $v: $outcome"
+            tail -40 "run/smoke-$v.log"
+            exit 1
+          fi
 
       - name: Upload jars
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ github.sha }}
+          name: ${{ github.sha }}-${{ matrix.version }}
           path: build/libs/**/*.jar
           if-no-files-found: error

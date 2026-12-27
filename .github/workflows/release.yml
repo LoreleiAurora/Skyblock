@@ -67,7 +67,7 @@ jobs:
     outputs:
       version: ${{ steps.detect.outputs.version }}
       release: ${{ steps.detect.outputs.release }}
-      jars: ${{ steps.jars.outputs.jars }}
+      versions: ${{ steps.detect.outputs.versions }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -80,11 +80,10 @@ jobs:
           set -euo pipefail
           version="$(grep '^mod_version=' gradle.properties | cut -d= -f2)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          # One entry per supported Minecraft release, straight from
-          # the stonecutter table headers, so the published Modrinth
-          # version targets every MC release a jar was built for.
-          game_versions="$(sed -n 's/^mod.mc_compat = "\(.*\)"$/\1/p' stonecutter.properties.toml | paste -sd,)"
-          echo "game-versions=$game_versions" >> "$GITHUB_OUTPUT"
+          # One matrix job per supported Minecraft release, straight
+          # from the stonecutter table headers.
+          versions="[$(sed -n 's/^\["\([^"]*\)"\]$/"\1",/p' stonecutter.properties.toml | sed 's/,$//' | paste -sd, -)]"
+          echo "versions=$versions" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-SNAPSHOT ]]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
           elif git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
@@ -93,55 +92,73 @@ jobs:
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
 
+  jars:
+    name: Build ${{ matrix.version }}
+    needs: publish
+    if: needs.publish.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.publish.outputs.versions) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Set up JDK
-        if: steps.detect.outputs.release == 'true'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 26
 
       - name: Set up Gradle
-        if: steps.detect.outputs.release == 'true'
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build
-        if: steps.detect.outputs.release == 'true'
         # SB_RELEASE keeps the bare X.Y.Z version; without it, builds
         # carry -SNAPSHOT (+ commit hash in CI).
         env:
           SB_RELEASE: 'true'
-        run: ./gradlew buildAll
+        run: ./gradlew ":${{ matrix.version }}:buildAndCollect"
+
+      - name: Upload jars
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-jars-${{ matrix.version }}
+          path: build/libs/**/*.jar
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: [publish, jars]
+    if: needs.publish.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      jars: ${{ steps.jars.outputs.jars }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
 
       - name: Release notes
-        if: steps.detect.outputs.release == 'true'
-        run: python3 .github/scripts/release-notes.py "${{ steps.detect.outputs.version }}" > notes.md
+        run: python3 .github/scripts/release-notes.py "${{ needs.publish.outputs.version }}" > notes.md
 
       - name: Collect release jars
-        if: steps.detect.outputs.release == 'true'
-        run: |
-          mkdir -p release
-          find build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} release/ \;
+        uses: actions/download-artifact@v7
+        with:
+          pattern: release-jars-*
+          merge-multiple: true
+          path: release
 
       - name: Publish GitHub Release
-        if: steps.detect.outputs.release == 'true'
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v${{ steps.detect.outputs.version }}
-          name: ${{ steps.detect.outputs.version }}
+          tag_name: v${{ needs.publish.outputs.version }}
+          name: ${{ needs.publish.outputs.version }}
           body_path: notes.md
           files: release/*.jar
           fail_on_unmatched_files: true
 
-      - name: Upload release jars
-        if: steps.detect.outputs.release == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-jars-${{ steps.detect.outputs.version }}
-          path: release/*.jar
-          if-no-files-found: error
-
       - name: List release jars
-        if: steps.detect.outputs.release == 'true'
         id: jars
         run: |
           # Jar names carry the Minecraft version as SemVer build
@@ -154,7 +171,7 @@ jobs:
   # with every Minecraft version.
   modrinth:
     name: Publish Modrinth ${{ matrix.jar }}
-    needs: publish
+    needs: [publish, release]
     if: needs.publish.outputs.release == 'true'
     runs-on: ubuntu-latest
     # Scoped environment holding MODRINTH_TOKEN. Restrict its
@@ -164,7 +181,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        jar: ${{ fromJSON(needs.publish.outputs.jars) }}
+        jar: ${{ fromJSON(needs.release.outputs.jars) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
