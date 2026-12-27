@@ -148,7 +148,7 @@ jobs:
         run: python3 .github/scripts/release-notes.py "${{ needs.publish.outputs.version }}" > notes.md
 
       - name: Collect release jars
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: release-jars-*
           merge-multiple: true
@@ -195,7 +195,7 @@ jobs:
         run: python3 .github/scripts/release-notes.py "${{ needs.publish.outputs.version }}" > notes.md
 
       - name: Download release jars
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: release-jars-${{ needs.publish.outputs.version }}
           path: release
