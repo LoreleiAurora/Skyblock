@@ -28,6 +28,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # prepare-release.py checks whether a tag for the current
+          # version already exists, so the tags must be present.
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Prepare version bump
         id: prepare
