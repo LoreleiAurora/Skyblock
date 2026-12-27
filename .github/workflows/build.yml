@@ -91,8 +91,10 @@ jobs:
         run: |
           versions=($(sed -n 's/^\["\([^"]*\)"\]$/\1/p' stonecutter.properties.toml))
           for v in "${versions[@]}"; do
-            mkdir -p run
-            echo 'eula=true' > run/eula.txt
+            # Loom runs each version's server in the node's own
+            # run directory, so the eula goes there.
+            mkdir -p "versions/$v/run"
+            echo 'eula=true' > "versions/$v/run/eula.txt"
             ./gradlew ":$v:runServer" > "run/smoke-$v.log" 2>&1 &
             gradle_pid=$!
             outcome=no-boot
