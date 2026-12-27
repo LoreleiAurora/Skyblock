@@ -152,7 +152,14 @@ jobs:
         with:
           pattern: release-jars-*
           merge-multiple: true
-          path: release
+          path: jars
+
+      - name: Flatten release jars
+        # The matrix artifacts keep the build/libs/<version>/
+        # layout; the release and Modrinth steps want flat names.
+        run: |
+          mkdir -p release
+          find jars -name '*.jar' ! -name '*-sources.jar' -exec mv {} release/ \;
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3
@@ -170,6 +177,14 @@ jobs:
           # metadata: Skyblock-<mod version>+<minecraft version>.jar
           jars="$(find release -name '*.jar' ! -name '*-sources.jar' -printf '%f\n' | sort | sed 's/.*/"&"/' | paste -sd, -)"
           echo "jars=[$jars]" >> "$GITHUB_OUTPUT"
+
+      - name: Upload release jars
+        # The Modrinth matrix downloads this merged artifact.
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-jars-${{ needs.publish.outputs.version }}
+          path: release/*.jar
+          if-no-files-found: error
 
   # One mc-publish call per jar: mc-publish propagates a single
   # version across a call, so a shared call would tag every jar
