@@ -261,6 +261,12 @@ def smoke() -> int:
         git('checkout', '-q', entry['branch'])
 
         node = entry['minecraft']
+        # Loom runs each version's server in the node's own
+        # run directory, so the eula goes there.
+        node_dir = root / 'versions' / node / 'run'
+        node_dir.mkdir(parents=True, exist_ok=True)
+        (node_dir / 'eula.txt').write_text('eula=true\n')
+
         log_path = Path('/tmp/fabric-update-smoke.log')
         with log_path.open('w') as log:
             proc = subprocess.Popen(
