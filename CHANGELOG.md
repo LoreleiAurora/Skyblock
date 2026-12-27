@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Selecting the Skyblock world type now marks the world right away, so creating it without opening the options screen still gives a void start.
+- Add support for Minecraft 26.1 through 26.4.1 with per-version Stonecutter builds.
+
 ## 1.0.0
 
 - The chunk wipe can now leave chosen blocks behind. The options screen
