@@ -230,7 +230,10 @@ jobs:
       - name: Publish Modrinth
         uses: Kira-NT/mc-publish@v3.3.2
         with:
-          modrinth-id: skyblock-thatdumbkitty
+          # Raw project id, not the slug: while the project is
+          # under review the public API 404s, and mc-publish
+          # falls back to sending the raw string as project_id.
+          modrinth-id: teZwG9At
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           files: release/${{ matrix.jar }}
           name: Skyblock ${{ steps.version.outputs.version }}
