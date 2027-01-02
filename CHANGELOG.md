@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Publish the multi-version release to Modrinth.
+
 ## 1.1.0
 
 - Selecting the Skyblock world type now marks the world right away, so creating it without opening the options screen still gives a void start.
