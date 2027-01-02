@@ -21,6 +21,16 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+
+def outputs(**values: object) -> None:
+    """Publishes job step outputs for the workflow gates."""
+    out = os.environ.get('GITHUB_OUTPUT')
+    if not out:
+        return
+    with open(out, 'a') as f:
+        for name, value in values.items():
+            f.write(f'{name}={value}\n')
+
 root = Path(__file__).resolve().parents[2]
 props_path = root / 'stonecutter.properties.toml'
 settings_path = root / 'settings.gradle'
@@ -189,6 +199,7 @@ def prepare() -> int:
     updates = decide()
     if not updates:
         print('updated=false')
+        outputs(updated='false')
         return 0
 
     base = subprocess.run(
@@ -243,6 +254,11 @@ def prepare() -> int:
     STATE.write_text(json.dumps({'updates': entries}))
     print('updated=true')
     print(f'branches={len(entries)}')
+    outputs(
+        updated='true',
+        branches=str(len(entries)),
+        titles=json.dumps([u['title'] for u in updates]),
+    )
     return 0
 
 
